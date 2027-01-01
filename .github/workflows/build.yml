@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout project
+      - name: Download project
         uses: actions/checkout@v4
 
       - name: Setup Java 17
@@ -22,21 +22,22 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
       - name: Accept Android SDK licenses
         run: |
           yes | sdkmanager --licenses || true
           sdkmanager "platforms;android-35" "build-tools;35.0.0"
 
       - name: Extract Android project
-        run: unzip -q FFAICoach.zip -d project
+        run: |
+          unzip -q FFAICoach.zip -d project
 
-      - name: Find Android project
+      - name: Find project folder
         id: locate
         run: |
-          FILE=$(find project -type f \( -name settings.gradle -o -name settings.gradle.kts \) | head -n 1)
+          FILE=$(find project -type f -name "settings.gradle.kts" | head -n 1)
+          if [ -z "$FILE" ]; then
+            FILE=$(find project -type f -name "settings.gradle" | head -n 1)
+          fi
           if [ -z "$FILE" ]; then
             echo "Android project not found"
             exit 1
@@ -56,5 +57,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: FF-AI-Coach-APK
-          path: project/**/app/build/outputs/apk/debug/*.apk
+          path: ${{ steps.locate.outputs.dir }}/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
