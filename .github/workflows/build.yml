@@ -16,7 +16,7 @@ jobs:
       - name: Checkout project
         uses: actions/checkout@v4
 
-      - name: Setup Java
+      - name: Setup Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -26,7 +26,9 @@ jobs:
         uses: android-actions/setup-android@v3
 
       - name: Accept Android SDK licenses
-        run: yes | sdkmanager --licenses
+        run: |
+          yes | sdkmanager --licenses || true
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
 
       - name: Extract Android project
         run: unzip -q FFAICoach.zip -d project
@@ -36,7 +38,7 @@ jobs:
         run: |
           FILE=$(find project -type f \( -name settings.gradle -o -name settings.gradle.kts \) | head -n 1)
           if [ -z "$FILE" ]; then
-            echo "Android project not found in ZIP"
+            echo "Android project not found"
             exit 1
           fi
           echo "dir=$(dirname "$FILE")" >> "$GITHUB_OUTPUT"
@@ -48,17 +50,11 @@ jobs:
 
       - name: Build APK
         working-directory: ${{ steps.locate.outputs.dir }}
-        run: |
-          if [ -f gradlew ]; then
-            chmod +x gradlew
-            ./gradlew assembleDebug --no-daemon
-          else
-            gradle assembleDebug --no-daemon
-          fi
+        run: gradle assembleDebug --no-daemon
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: FF-AI-Coach-APK
-          path: project/**/build/outputs/apk/debug/*.apk
+          path: project/**/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
